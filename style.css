@@ -95,7 +95,7 @@ body {
   border-radius: 12px;
   border: 1px solid rgba(100, 130, 200, 0.2);
   transition: all 0.3s ease;
-  min-width: 200px;
+  min-width: 240px;
 }
 
 .hourly-block:hover {
@@ -109,12 +109,48 @@ body {
   box-shadow: 0 0 12px rgba(80, 120, 220, 0.15);
 }
 
-.hourly-time-range {
+.hourly-time-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 62px;
+  flex-shrink: 0;
+  gap: 1px;
+}
+
+.hourly-period {
   font-size: 11px;
   font-weight: 600;
-  opacity: 0.75;
-  width: 52px;
+  opacity: 0.9;
+  line-height: 1.2;
+  color: #e0e8ff;
+}
+
+.hourly-hour {
+  font-size: 10px;
+  font-weight: 400;
+  opacity: 0.5;
+  line-height: 1.2;
+}
+
+.hourly-now-badge {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(100, 160, 255, 0.25);
+  color: #8cb8ff;
+  border: 1px solid rgba(100, 160, 255, 0.35);
   flex-shrink: 0;
+  margin-left: auto;
+  animation: nowPulse 2s ease-in-out infinite alternate;
+}
+
+@keyframes nowPulse {
+  from { opacity: 0.8; }
+  to { opacity: 1; box-shadow: 0 0 8px rgba(100, 160, 255, 0.3); }
 }
 
 .hourly-emoji {

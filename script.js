@@ -493,16 +493,16 @@ function renderHourlyForecast(list) {
   const currentHour = now.getHours();
   const todayStr = now.toDateString();
 
-  // Define time blocks
+  // Define time blocks with friendly labels
   const timeBlocks = [
-    { start: 0, end: 3, label: "00-03" },
-    { start: 3, end: 6, label: "03-06" },
-    { start: 6, end: 9, label: "06-09" },
-    { start: 9, end: 12, label: "09-12" },
-    { start: 12, end: 15, label: "12-15" },
-    { start: 15, end: 18, label: "15-18" },
-    { start: 18, end: 21, label: "18-21" },
-    { start: 21, end: 24, label: "21-00" }
+    { start: 0, end: 3, label: "Gece", icon: "🌙", hour: "00:00" },
+    { start: 3, end: 6, label: "Gece", icon: "🌙", hour: "03:00" },
+    { start: 6, end: 9, label: "Sabah", icon: "🌅", hour: "06:00" },
+    { start: 9, end: 12, label: "Öğleden Önce", icon: "☀️", hour: "09:00" },
+    { start: 12, end: 15, label: "Öğle", icon: "☀️", hour: "12:00" },
+    { start: 15, end: 18, label: "Öğleden Sonra", icon: "🌤️", hour: "15:00" },
+    { start: 18, end: 21, label: "Akşam", icon: "🌇", hour: "18:00" },
+    { start: 21, end: 24, label: "Gece", icon: "🌙", hour: "21:00" }
   ];
 
   // Map API data to today's time blocks only
@@ -529,6 +529,8 @@ function renderHourlyForecast(list) {
     if (match) {
       blocks.push({
         label: block.label,
+        periodIcon: block.icon,
+        hour: block.hour,
         temp: displayTemp(match.main.temp),
         emoji: getWeatherEmoji(match.weather[0].main, match.weather[0].id),
         desc: match.weather[0].description,
@@ -538,6 +540,8 @@ function renderHourlyForecast(list) {
       // Use current weather data for the active block (API doesn't include current slot)
       blocks.push({
         label: block.label,
+        periodIcon: block.icon,
+        hour: block.hour,
         temp: displayTemp(currentWeatherData.main.temp),
         emoji: getWeatherEmoji(currentWeatherData.weather[0].main, currentWeatherData.weather[0].id),
         desc: currentWeatherData.weather[0].description,
@@ -550,10 +554,14 @@ function renderHourlyForecast(list) {
     const el = document.createElement("div");
     el.className = "hourly-block" + (b.active ? " active" : "");
     el.innerHTML = `
-      <span class="hourly-time-range">${b.label}</span>
+      <div class="hourly-time-info">
+        <span class="hourly-period">${b.label}</span>
+        <span class="hourly-hour">${b.hour}</span>
+      </div>
       <span class="hourly-emoji">${b.emoji}</span>
       <span class="hourly-temp">${b.temp}°</span>
       <span class="hourly-desc">${b.desc}</span>
+      ${b.active ? '<span class="hourly-now-badge">Şimdi</span>' : ''}
     `;
     hourlyForecastEl.appendChild(el);
   });
