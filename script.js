@@ -33,6 +33,8 @@ let currentForecastData = null; // Store for unit toggling
 let searchHistory = [];
 let weatherMap = null;
 let mapMarker = null;
+let currentTheme = localStorage.getItem('weather_theme') || 'auto';
+let currentCoords = null; // Store coordinates for prayer/pollen
 
 // ========== CITY HISTORY ==========
 function loadHistory() {
@@ -215,6 +217,13 @@ function fetchWeather(city) {
 
       // Fetch UV Index using coordinates
       fetchUVIndex(data.coord.lat, data.coord.lon);
+
+      // Fetch Prayer Times using coordinates
+      currentCoords = { lat: data.coord.lat, lon: data.coord.lon };
+      fetchPrayerTimes(data.coord.lat, data.coord.lon);
+
+      // Fetch Pollen Data using coordinates
+      fetchPollenData(data.coord.lat, data.coord.lon);
 
       // Pass current weather to hourly (for active block fallback)
       currentWeatherData = data;
@@ -527,6 +536,7 @@ function renderHourlyForecast(list) {
     });
 
     if (match) {
+      const pop = Math.round((match.pop || 0) * 100);
       blocks.push({
         label: block.label,
         periodIcon: block.icon,
@@ -534,6 +544,7 @@ function renderHourlyForecast(list) {
         temp: displayTemp(match.main.temp),
         emoji: getWeatherEmoji(match.weather[0].main, match.weather[0].id),
         desc: match.weather[0].description,
+        pop: pop,
         active: isActive
       });
     } else if (isActive && currentWeatherData) {
@@ -545,6 +556,7 @@ function renderHourlyForecast(list) {
         temp: displayTemp(currentWeatherData.main.temp),
         emoji: getWeatherEmoji(currentWeatherData.weather[0].main, currentWeatherData.weather[0].id),
         desc: currentWeatherData.weather[0].description,
+        pop: 0,
         active: true
       });
     }
@@ -553,6 +565,7 @@ function renderHourlyForecast(list) {
   blocks.forEach(b => {
     const el = document.createElement("div");
     el.className = "hourly-block" + (b.active ? " active" : "");
+    const popHtml = b.pop > 0 ? `<span class="hourly-pop">💧${b.pop}%</span>` : '';
     el.innerHTML = `
       <div class="hourly-time-info">
         <span class="hourly-period">${b.label}</span>
@@ -560,6 +573,7 @@ function renderHourlyForecast(list) {
       </div>
       <span class="hourly-emoji">${b.emoji}</span>
       <span class="hourly-temp">${b.temp}°</span>
+      ${popHtml}
       <span class="hourly-desc">${b.desc}</span>
       ${b.active ? '<span class="hourly-now-badge">Şimdi</span>' : ''}
     `;
@@ -582,6 +596,13 @@ function clearAllEffects() {
 
   // Remove all sky classes
   sky.className = "sky";
+
+  // Apply theme-specific sky override
+  if (currentTheme === 'dark') {
+    sky.classList.add('sky-theme-dark');
+  } else if (currentTheme === 'warm') {
+    sky.classList.add('sky-theme-warm');
+  }
 
   // Remove any rainbow
   document.querySelectorAll(".rainbow").forEach(r => r.remove());
@@ -806,4 +827,209 @@ function createRainbow() {
   const rainbow = document.createElement("div");
   rainbow.className = "rainbow";
   document.body.appendChild(rainbow);
+}
+
+// ========== THEME SYSTEM ==========
+const themeToggleBtn = document.getElementById('theme-toggle-btn');
+const themeDropdown = document.getElementById('theme-dropdown');
+
+function applyTheme(theme) {
+  currentTheme = theme;
+  localStorage.setItem('weather_theme', theme);
+  document.body.classList.remove('theme-dark', 'theme-warm');
+
+  if (theme === 'dark') {
+    document.body.classList.add('theme-dark');
+  } else if (theme === 'warm') {
+    document.body.classList.add('theme-warm');
+  }
+
+  // Update active indicator in dropdown
+  document.querySelectorAll('.theme-option').forEach(opt => {
+    opt.classList.toggle('active', opt.dataset.theme === theme);
+  });
+
+  // Re-apply weather effects if switching to/from auto
+  if (currentWeatherData) {
+    const weatherMain = currentWeatherData.weather[0].main;
+    const weatherId = currentWeatherData.weather[0].id;
+    applyWeather(weatherMain, weatherId);
+  }
+}
+
+// Toggle dropdown
+themeToggleBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  themeDropdown.classList.toggle('hidden');
+});
+
+// Theme selection
+document.querySelectorAll('.theme-option').forEach(opt => {
+  opt.addEventListener('click', (e) => {
+    e.stopPropagation();
+    applyTheme(opt.dataset.theme);
+    themeDropdown.classList.add('hidden');
+  });
+});
+
+// Close dropdown on outside click
+document.addEventListener('click', (e) => {
+  if (!themeToggleBtn.contains(e.target) && !themeDropdown.contains(e.target)) {
+    themeDropdown.classList.add('hidden');
+  }
+});
+
+// Apply saved theme on load
+applyTheme(currentTheme);
+
+// ========== PRAYER TIMES ==========
+function fetchPrayerTimes(lat, lon) {
+  const today = new Date();
+  const dateStr = `${today.getDate()}-${String(today.getMonth() + 1).padStart(2, '0')}-${today.getFullYear()}`;
+  const url = `https://api.aladhan.com/v1/timings/${dateStr}?latitude=${lat}&longitude=${lon}&method=13`;
+
+  fetch(url)
+    .then(res => res.json())
+    .then(data => {
+      if (data.code !== 200 || !data.data) return;
+      renderPrayerTimes(data.data.timings);
+    })
+    .catch(() => {
+      document.getElementById('prayer-widget').style.display = 'none';
+    });
+}
+
+function renderPrayerTimes(timings) {
+  const widget = document.getElementById('prayer-widget');
+  widget.style.display = '';
+
+  const prayers = [
+    { key: 'Fajr', label: 'İmsak', icon: '🌑' },
+    { key: 'Sunrise', label: 'Güneş', icon: '🌅' },
+    { key: 'Dhuhr', label: 'Öğle', icon: '☀️' },
+    { key: 'Asr', label: 'İkindi', icon: '🌤️' },
+    { key: 'Maghrib', label: 'Akşam', icon: '🌇' },
+    { key: 'Isha', label: 'Yatsı', icon: '🌙' }
+  ];
+
+  const now = new Date();
+  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+
+  // Find next prayer
+  let nextPrayerKey = null;
+  for (const p of prayers) {
+    const t = timings[p.key];
+    if (!t) continue;
+    const [h, m] = t.split(':').map(Number);
+    const prayerMinutes = h * 60 + m;
+    if (prayerMinutes > currentMinutes) {
+      nextPrayerKey = p.key;
+      break;
+    }
+  }
+
+  const grid = document.getElementById('prayer-grid');
+  grid.innerHTML = '';
+
+  prayers.forEach(p => {
+    const time = timings[p.key];
+    if (!time) return;
+    const isNext = p.key === nextPrayerKey;
+    const el = document.createElement('div');
+    el.className = 'prayer-time' + (isNext ? ' next-prayer' : '');
+    el.innerHTML = `
+      <span class="prayer-icon">${p.icon}</span>
+      <span class="prayer-label">${p.label}</span>
+      <span class="prayer-value">${time}</span>
+      ${isNext ? '<span class="prayer-next-badge">Sıradaki</span>' : ''}
+    `;
+    grid.appendChild(el);
+  });
+}
+
+// ========== POLLEN / ALLERGY ==========
+function fetchPollenData(lat, lon) {
+  // Use hourly API to get today's peak values for better accuracy
+  const url = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&hourly=birch_pollen,grass_pollen,alder_pollen,mugwort_pollen,olive_pollen,ragweed_pollen&forecast_days=1`;
+
+  fetch(url)
+    .then(res => res.json())
+    .then(data => {
+      if (!data.hourly) {
+        document.getElementById('pollen-section').style.display = 'none';
+        return;
+      }
+      // Calculate daily peak for each pollen type
+      const peaks = {};
+      const pollenKeys = ['birch_pollen', 'grass_pollen', 'alder_pollen', 'mugwort_pollen', 'olive_pollen', 'ragweed_pollen'];
+      pollenKeys.forEach(key => {
+        const vals = data.hourly[key];
+        if (vals && vals.length > 0) {
+          peaks[key] = Math.max(...vals.filter(v => v !== null));
+        } else {
+          peaks[key] = null;
+        }
+      });
+      renderPollenData(peaks);
+    })
+    .catch(() => {
+      document.getElementById('pollen-section').style.display = 'none';
+    });
+}
+
+function getPollenLevel(value) {
+  if (value === null || value === undefined || value < 0) return { label: 'Veri Yok', color: '#666', level: 0 };
+  if (value < 1) return { label: 'Çok Düşük', color: '#86efac', level: 0 };
+  if (value <= 5) return { label: 'Düşük', color: '#4ade80', level: 1 };
+  if (value <= 20) return { label: 'Orta', color: '#facc15', level: 2 };
+  if (value <= 50) return { label: 'Yüksek', color: '#fb923c', level: 3 };
+  return { label: 'Çok Yüksek', color: '#f87171', level: 4 };
+}
+
+function renderPollenData(peaks) {
+  const section = document.getElementById('pollen-section');
+  section.style.display = '';
+
+  const pollenTypes = [
+    { key: 'grass_pollen', label: 'Çimen', icon: '🌾' },
+    { key: 'birch_pollen', label: 'Huş', icon: '🌳' },
+    { key: 'alder_pollen', label: 'Kızılağaç', icon: '🌲' },
+    { key: 'mugwort_pollen', label: 'Pelin', icon: '🌿' },
+    { key: 'olive_pollen', label: 'Zeytin', icon: '🫒' },
+    { key: 'ragweed_pollen', label: 'Ambrosia', icon: '🌱' }
+  ];
+
+  // Calculate overall level from peaks
+  const values = pollenTypes.map(p => peaks[p.key]).filter(v => v !== null && v !== undefined);
+  const maxVal = values.length > 0 ? Math.max(...values) : 0;
+  const overallLevel = getPollenLevel(maxVal);
+
+  document.getElementById('pollen-label').textContent = overallLevel.label;
+  document.getElementById('pollen-label').style.color = overallLevel.color;
+
+  // Bar width (scale to max 100 grains/m³ for visual)
+  const barWidth = values.length > 0 ? Math.min((maxVal / 100) * 100, 100) : 0;
+  const pollenBar = document.getElementById('pollen-bar');
+  pollenBar.style.width = Math.max(barWidth, 3) + '%';
+  pollenBar.style.background = `linear-gradient(90deg, ${overallLevel.color}, ${overallLevel.color}dd)`;
+  pollenBar.style.boxShadow = `0 0 8px ${overallLevel.color}66`;
+
+  // Render individual pollen types
+  const grid = document.getElementById('pollen-grid');
+  grid.innerHTML = '';
+
+  pollenTypes.forEach(p => {
+    const val = peaks[p.key];
+    if (val === null || val === undefined) return;
+    const level = getPollenLevel(val);
+    const el = document.createElement('div');
+    el.className = 'pollen-item';
+    el.innerHTML = `
+      <span class="pollen-item-icon">${p.icon}</span>
+      <span class="pollen-item-name">${p.label}</span>
+      <span class="pollen-item-val">${val.toFixed(1)}</span>
+      <span class="pollen-item-level" style="color:${level.color}">${level.label}</span>
+    `;
+    grid.appendChild(el);
+  });
 }
