@@ -65,7 +65,7 @@ function removeFromHistory(city, event) {
     cityHistoryEl.classList.add("hidden");
   } else {
     // Keep focus on input if clicking delete so dropdown stays open seamlessly
-    cityInput.focus(); 
+    cityInput.focus();
   }
 }
 
@@ -76,19 +76,19 @@ function renderHistory() {
   searchHistory.forEach(city => {
     const item = document.createElement("div");
     item.className = "history-item";
-    
+
     const nameSpan = document.createElement("span");
     nameSpan.className = "history-item-name";
     nameSpan.textContent = city;
-    
+
     const deleteBtn = document.createElement("button");
     deleteBtn.className = "history-delete-btn";
     deleteBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
     deleteBtn.onclick = (e) => removeFromHistory(city, e);
-    
+
     item.appendChild(nameSpan);
     item.appendChild(deleteBtn);
-    
+
     // Search city on click
     item.onclick = (e) => {
       if (e.target.closest('.history-delete-btn')) return;
@@ -96,7 +96,7 @@ function renderHistory() {
       cityHistoryEl.classList.add("hidden");
       fetchWeather(city);
     };
-    
+
     cityHistoryEl.appendChild(item);
   });
 }
@@ -147,7 +147,7 @@ unitToggleBtn.addEventListener("click", () => {
   isCelsius = !isCelsius;
   unitToggleBtn.textContent = isCelsius ? "°F" : "°C";
   tempUnitEl.textContent = isCelsius ? "°C" : "°F";
-  
+
   // Re-render data if available
   if (currentWeatherData) updateUI(currentWeatherData);
   if (currentForecastData) {
@@ -158,7 +158,7 @@ unitToggleBtn.addEventListener("click", () => {
 
 function displayTemp(tempC) {
   if (isCelsius) return Math.round(tempC);
-  return Math.round((tempC * 9/5) + 32);
+  return Math.round((tempC * 9 / 5) + 32);
 }
 
 // ========== CLOCK ==========
@@ -212,16 +212,16 @@ function fetchWeather(city) {
 
       // Fetch air quality using coordinates
       fetchAirQuality(data.coord.lat, data.coord.lon);
-      
+
       // Fetch UV Index using coordinates
       fetchUVIndex(data.coord.lat, data.coord.lon);
 
       // Pass current weather to hourly (for active block fallback)
       currentWeatherData = data;
-      
+
       // Update Map
       updateMap(data.coord.lat, data.coord.lon, data.name);
-      
+
       // Save to history on success
       addToHistory(data.name);
       cityHistoryEl.classList.add("hidden");
@@ -267,7 +267,7 @@ function fetchAirQuality(lat, lon) {
       aqiLabelEl.style.color = level.color;
       aqiDetailsEl.textContent = `PM2.5: ${components.pm2_5.toFixed(1)} · PM10: ${components.pm10.toFixed(1)} · CO: ${components.co.toFixed(0)}`;
     })
-    .catch(() => {});
+    .catch(() => { });
 }
 
 // ========== UV INDEX ==========
@@ -283,7 +283,7 @@ function fetchUVIndex(lat, lon) {
     .then(res => res.json())
     .then(data => {
       const uvi = data.value;
-      
+
       // Calculate level based on EPA standards
       let level = { label: "Düşük", color: "#4ade80", width: 20 };
       if (uvi >= 3 && uvi < 6) level = { label: "Orta", color: "#facc15", width: 40 };
@@ -301,7 +301,7 @@ function fetchUVIndex(lat, lon) {
       uvLabelEl.style.color = level.color;
       uvDetailsEl.textContent = `İndeks: ${uvi.toFixed(1)}`;
     })
-    .catch(() => {});
+    .catch(() => { });
 }
 
 // ========== MAP INTEGRATION ==========
@@ -332,7 +332,7 @@ function updateMap(lat, lon, cityName) {
   } else {
     mapMarker = L.marker([lat, lon]).addTo(weatherMap);
   }
-  
+
   // Invalidate size to prevent rendering issues when card appears
   setTimeout(() => weatherMap.invalidateSize(), 100);
 }
@@ -358,7 +358,7 @@ function updateUI(data) {
   humidityEl.textContent = data.main.humidity + "%";
   windEl.textContent = (data.wind.speed * 3.6).toFixed(1) + " km/s";
   feelsLikeEl.textContent = displayTemp(data.main.feels_like) + (isCelsius ? "°C" : "°F");
-  
+
   // Update Sunrise/Sunset
   // Convert API's UNIX timestamp and timezone offset to city-local time in HH:MM format
   function formatSunTime(timestamp, timezoneOffset) {
@@ -367,7 +367,7 @@ function updateUI(data) {
     const m = d.getUTCMinutes().toString().padStart(2, '0');
     return `${h}:${m}`;
   }
-  
+
   document.getElementById("sunrise-time").textContent = formatSunTime(data.sys.sunrise, data.timezone);
   document.getElementById("sunset-time").textContent = formatSunTime(data.sys.sunset, data.timezone);
 
@@ -376,7 +376,7 @@ function updateUI(data) {
   if (windDirIcon && data.wind.deg !== undefined) {
     windDirIcon.style.transform = `rotate(${data.wind.deg}deg)`;
   }
-  
+
   // Apply fade-in animation
   weatherInfoEl.classList.remove("fade-out");
   weatherInfoEl.classList.add("fade-in");
@@ -395,7 +395,7 @@ function fetchForecast(city) {
       renderForecast(currentForecastData);
       renderHourlyForecast(currentForecastData);
     })
-    .catch(() => {});
+    .catch(() => { });
 }
 
 function renderForecast(list) {
@@ -432,10 +432,10 @@ function renderForecast(list) {
     const day = days[key];
     const maxTempC = Math.max(...day.temps);
     const minTempC = Math.min(...day.temps);
-    
+
     const maxTemp = displayTemp(maxTempC);
     const minTemp = displayTemp(minTempC);
-    
+
     const emoji = getWeatherEmoji(day.weather.main, day.weather.id);
     const dayName = getDayName(day.date);
 
@@ -452,7 +452,7 @@ function renderForecast(list) {
     `;
     forecastListEl.appendChild(card);
   });
-  
+
   // Apply fade-in animation
   forecastListEl.classList.remove("fade-out");
   forecastListEl.classList.add("fade-in");
@@ -565,7 +565,7 @@ function renderHourlyForecast(list) {
     `;
     hourlyForecastEl.appendChild(el);
   });
-  
+
   // Apply fade-in animation
   hourlyForecastEl.classList.remove("fade-out");
   hourlyForecastEl.classList.add("fade-in");

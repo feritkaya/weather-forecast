@@ -149,8 +149,14 @@ body {
 }
 
 @keyframes nowPulse {
-  from { opacity: 0.8; }
-  to { opacity: 1; box-shadow: 0 0 8px rgba(100, 160, 255, 0.3); }
+  from {
+    opacity: 0.8;
+  }
+
+  to {
+    opacity: 1;
+    box-shadow: 0 0 8px rgba(100, 160, 255, 0.3);
+  }
 }
 
 .hourly-emoji {
